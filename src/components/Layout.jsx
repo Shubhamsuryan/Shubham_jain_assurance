@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import Navbar from './Navbar.jsx'
 import Footer from './Footer.jsx'
 import ChatBot from './ChatBot.jsx'
+import { ShieldClipDefs } from './Shield.jsx'
 
 export default function Layout() {
   const { pathname } = useLocation()
@@ -14,8 +15,11 @@ export default function Layout() {
 
   return (
     <>
-      <Navbar />
-      <main>
+      <a className="skip-link" href="#main">Skip to main content</a>
+      <ShieldClipDefs />
+      {/* Remounting on navigation closes any open menu. */}
+      <Navbar key={pathname} />
+      <main id="main" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />

@@ -1,30 +1,48 @@
-import { useState } from 'react'
-import { site } from '../data/site.js'
+import { useRef, useState } from 'react'
+import { site, whatsappLink } from '../data/site.js'
+import { covers } from '../data/covers.js'
 import Icon from './Icon.jsx'
 
 // ---------------------------------------------------------------------------
 // Submission endpoint.
-// Leave as '' to use the mailto fallback (opens the visitor's email client).
-// To collect enquiries server-side, paste a form endpoint here, e.g. a
-// Formspree URL: 'https://formspree.io/f/xxxxxxxx'. The form POSTs JSON to it.
+// While this is '', the form opens WhatsApp or the visitor's email app with
+// the details filled in, and the visitor presses send there.
+// To collect enquiries directly, paste a form endpoint, e.g. a Formspree URL:
+// 'https://formspree.io/f/xxxxxxxx'. The form POSTs JSON to it.
 // ---------------------------------------------------------------------------
 const FORM_ENDPOINT = ''
 
 const SERVICES = [
-  'NRI Insurance',
-  'Retail / Personal Insurance',
-  'Corporate / Business Insurance',
+  'Not sure yet',
+  'NRI insurance',
+  ...covers.map((c) => c.name),
+  'Group health for employees',
   'Policy renewal',
-  'Claim assistance',
-  'Not sure — please advise',
+  'Help with a claim',
 ]
 
-const empty = { name: '', email: '', phone: '', service: '', message: '' }
+const validate = (v) => {
+  const e = {}
+  if (!v.name.trim()) e.name = 'Enter your name so we know who to ask for.'
+  if (v.phone.replace(/\D/g, '').length < 8) e.phone = 'Enter your full number, with the country code if you’re outside India.'
+  if (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) e.email = 'Check the email address. It should look like name@example.com.'
+  return e
+}
 
-export default function EnquiryForm() {
-  const [values, setValues] = useState(empty)
+const asText = (v) =>
+  [
+    `Name: ${v.name}`,
+    `Phone: ${v.phone}`,
+    v.email && `Email: ${v.email}`,
+    `About: ${v.service}`,
+    v.message && `\n${v.message}`,
+  ].filter(Boolean).join('\n')
+
+export default function EnquiryForm({ service = SERVICES[0] }) {
+  const [values, setValues] = useState({ name: '', phone: '', email: '', service, message: '' })
   const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState(null) // null | 'sending' | 'ok' | 'err'
+  const [status, setStatus] = useState(null) // null | sending | sent | whatsapp | email | error
+  const formRef = useRef(null)
 
   const update = (e) => {
     const { name, value } = e.target
@@ -32,128 +50,102 @@ export default function EnquiryForm() {
     setErrors((er) => ({ ...er, [name]: undefined }))
   }
 
-  const validate = () => {
-    const e = {}
-    if (!values.name.trim()) e.name = 'Please enter your name.'
-    if (!/^\S+@\S+\.\S+$/.test(values.email)) e.email = 'Enter a valid email address.'
-    if (!/^[\d\s+()-]{7,}$/.test(values.phone)) e.phone = 'Enter a valid phone number.'
-    if (!values.service) e.service = 'Please choose a service.'
-    if (values.message.trim().length < 10) e.message = 'Tell us a little more (min 10 characters).'
-    return e
-  }
-
-  const sendMailto = () => {
-    const body = [
-      `Name: ${values.name}`,
-      `Email: ${values.email}`,
-      `Phone: ${values.phone}`,
-      `Service: ${values.service}`,
-      '',
-      values.message,
-    ].join('\n')
-    const url = `${site.emailHref}?subject=${encodeURIComponent(
-      `Enquiry: ${values.service}`
-    )}&body=${encodeURIComponent(body)}`
-    window.location.href = url
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const found = validate()
+    const found = validate(values)
     setErrors(found)
-    if (Object.keys(found).length) return
+    const first = Object.keys(found)[0]
+    if (first) {
+      setStatus(null)
+      formRef.current.elements[first].focus()
+      return
+    }
+
+    if (!FORM_ENDPOINT) {
+      if (e.nativeEvent.submitter?.value === 'email') {
+        window.location.href = `${site.emailHref}?subject=${encodeURIComponent(`Call back: ${values.service}`)}&body=${encodeURIComponent(asText(values))}`
+        setStatus('email')
+      } else {
+        window.open(whatsappLink(`Please call me back.\n${asText(values)}`), '_blank', 'noopener')
+        setStatus('whatsapp')
+      }
+      return
+    }
 
     setStatus('sending')
     try {
-      if (FORM_ENDPOINT) {
-        const res = await fetch(FORM_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(values),
-        })
-        if (!res.ok) throw new Error('Request failed')
-        setStatus('ok')
-        setValues(empty)
-      } else {
-        // No backend configured — hand off to the email client.
-        sendMailto()
-        setStatus('ok')
-        setValues(empty)
-      }
+      const res = await fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(values),
+      })
+      if (!res.ok) throw new Error('Request failed')
+      setStatus('sent')
     } catch {
-      setStatus('err')
+      setStatus('error')
     }
   }
 
-  if (status === 'ok') {
-    return (
-      <div className="form-card">
-        <div className="form__status form__status--ok" role="status">
-          <Icon name="check-circle" size={20} />
-          <span>
-            Thank you — your enquiry has been sent. Our team will get back to you shortly.
-          </span>
-        </div>
-        <button
-          type="button"
-          className="btn btn--ghost"
-          style={{ marginTop: 16 }}
-          onClick={() => setStatus(null)}
-        >
-          Send another enquiry
-        </button>
-      </div>
-    )
-  }
+  const field = (name) => ({
+    id: `enquiry-${name}`,
+    name,
+    value: values[name],
+    onChange: update,
+    'aria-invalid': errors[name] ? true : undefined,
+    'aria-describedby': errors[name] ? `enquiry-${name}-error` : undefined,
+  })
 
   return (
-    <form className="form form-card" onSubmit={handleSubmit} noValidate>
-      <div className="form__row form__row--2">
-        <Field label="Full name" name="name" value={values.name} onChange={update} error={errors.name} />
-        <Field label="Email" name="email" type="email" value={values.email} onChange={update} error={errors.email} />
-      </div>
-      <div className="form__row form__row--2">
-        <Field label="Phone / WhatsApp" name="phone" value={values.phone} onChange={update} error={errors.phone} />
-        <div className={`field ${errors.service ? 'field--error' : ''}`}>
-          <label htmlFor="service">Service of interest</label>
-          <select id="service" name="service" value={values.service} onChange={update}>
-            <option value="">Select a service…</option>
-            {SERVICES.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-          {errors.service && <span className="field__error">{errors.service}</span>}
-        </div>
-      </div>
-      <div className={`field ${errors.message ? 'field--error' : ''}`}>
-        <label htmlFor="message">How can we help?</label>
-        <textarea id="message" name="message" value={values.message} onChange={update} />
-        {errors.message && <span className="field__error">{errors.message}</span>}
-      </div>
+    <form className="form" ref={formRef} onSubmit={handleSubmit} noValidate>
+      <Field label="Your name" name="name" error={errors.name}>
+        <input {...field('name')} type="text" autoComplete="name" />
+      </Field>
+      <Field label="Phone or WhatsApp number" name="phone" error={errors.phone}>
+        <input {...field('phone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+971 50 123 4567…" />
+      </Field>
+      <Field label="Email (optional)" name="email" error={errors.email}>
+        <input {...field('email')} type="email" autoComplete="email" spellCheck={false} />
+      </Field>
+      <Field label="What’s it about?" name="service">
+        <select {...field('service')}>
+          {SERVICES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </Field>
+      <Field label="Anything we should know? (optional)" name="message" wide>
+        <textarea {...field('message')} rows="4" placeholder="Best time to call, ages of family members, current policies…" />
+      </Field>
 
-      {status === 'err' && (
-        <div className="form__status form__status--err" role="alert">
-          <Icon name="shield" size={20} />
-          <span>Something went wrong. Please try again, or reach us directly at {site.email}.</span>
+      <div className="form__foot">
+        <div className="actions">
+          {FORM_ENDPOINT ? (
+            <button type="submit" className="btn btn--marigold" disabled={status === 'sending'}>
+              {status === 'sending' ? 'Sending…' : 'Request a call back'}
+            </button>
+          ) : (
+            <>
+              <button type="submit" className="btn btn--marigold" value="whatsapp"><Icon name="whatsapp" size={20} /> Send on WhatsApp</button>
+              <button type="submit" className="btn btn--outline" value="email"><Icon name="mail" size={20} /> Send by email</button>
+            </>
+          )}
         </div>
-      )}
-
-      <button type="submit" className="btn btn--primary btn--lg" disabled={status === 'sending'}>
-        {status === 'sending' ? 'Sending…' : <>Submit enquiry <Icon name="send" size={17} /></>}
-      </button>
-      <p style={{ fontSize: '0.82rem', color: 'var(--muted)', margin: 0 }}>
-        By submitting, you agree to be contacted about your enquiry. We never share your details.
-      </p>
+        <p className="form__status" role="status">
+          {status === 'sent' && 'Request sent. We’ll call you back during office hours.'}
+          {status === 'whatsapp' && 'WhatsApp is opening with your details filled in. Press send there to finish.'}
+          {status === 'email' && 'Your email app is opening with your details filled in. Press send there to finish.'}
+          {status === 'error' && `Your request didn’t go through. Try again, or call ${site.phone}.`}
+        </p>
+        <p className="form__note">We use your details only to reply to this request.</p>
+      </div>
     </form>
   )
 }
 
-function Field({ label, name, value, onChange, error, type = 'text' }) {
+function Field({ label, name, error, wide, children }) {
   return (
-    <div className={`field ${error ? 'field--error' : ''}`}>
-      <label htmlFor={name}>{label}</label>
-      <input id={name} name={name} type={type} value={value} onChange={onChange} />
-      {error && <span className="field__error">{error}</span>}
+    <div className={`field ${wide ? 'field--wide' : ''} ${error ? 'field--error' : ''}`}>
+      <label htmlFor={`enquiry-${name}`}>{label}</label>
+      {children}
+      {error && <p className="field__error" id={`enquiry-${name}-error`}>{error}</p>}
     </div>
   )
 }

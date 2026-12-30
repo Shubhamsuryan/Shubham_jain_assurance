@@ -1,60 +1,56 @@
 // ---------------------------------------------------------------------------
-// Central company configuration.
-// NOTE: Values marked PLACEHOLDER are realistic samples — replace with the
-// real JainAssure details before launch.
+// Company details used across the site.
+// Anything left as '' is hidden on the site until you fill it in.
 // ---------------------------------------------------------------------------
 
 export const site = {
   name: 'JainAssure',
-  legalName: 'JainAssure Insurance Services',
-  tagline: 'Insurance you can trust — since 1984.',
+  legalName: 'Jain Assure',
   foundedYear: 1984,
-  yearsOfService: new Date().getFullYear() - 1984,
 
-  // Real details sourced from the current live site (jainassure.com).
-  // NOTE: confirm the WhatsApp number — the live site lists no WhatsApp, so we
-  // default it to the published mobile; verify it is WhatsApp-enabled.
-  phone: '+91 95013-67207',
+  // From the previous live site (jainassure.com).
+  // Confirm that this mobile number is WhatsApp-enabled.
+  phone: '+91 95013 67207',
   phoneHref: 'tel:+919501367207',
-  whatsapp: '+91 95013-67207',
   whatsappHref: 'https://wa.me/919501367207',
   email: 'puneet@jainassure.com',
   emailHref: 'mailto:puneet@jainassure.com',
-  address: 'Villa No-67, Villa Anandam, Ghaziabad – 201001',
+  address: 'Villa No. 67, Villa Anandam, Ghaziabad 201001',
+  mapHref:
+    'https://www.google.com/maps/search/?api=1&query=Villa+Anandam+Ghaziabad+201001',
 
-  // PLACEHOLDER — paste the real Google review short link here.
-  // Generate it from your Google Business Profile → Ask for reviews.
-  googleReviewUrl: 'https://g.page/r/PLACEHOLDER_REVIEW_LINK/review',
+  // Office hours in India (IST, 24-hour). The cover finder and the NRI table
+  // convert these to the visitor's own time. days: 0 = Sunday … 6 = Saturday.
+  hours: { open: [9, 30], close: [18, 30], days: [1, 2, 3, 4, 5, 6] },
+  hoursLabel: 'Monday to Saturday, 9:30 am to 6:30 pm IST',
 
-  // PLACEHOLDER — Google Maps embed URL (Share → Embed a map → copy src)
-  mapEmbedUrl: '',
+  // Google Business Profile → Ask for reviews.
+  googleReviewUrl: '',
 
-  social: {
-    linkedin: 'https://www.linkedin.com/company/PLACEHOLDER-jainassure',
-    facebook: 'https://www.facebook.com/PLACEHOLDER.jainassure',
-    instagram: 'https://www.instagram.com/PLACEHOLDER_jainassure',
-  },
+  social: { linkedin: '', facebook: '', instagram: '' },
 }
 
-export const nav = [
-  { label: 'Home', to: '/' },
-  { label: 'About', to: '/about' },
-  {
-    label: 'Services',
-    to: '/services',
-    children: [
-      { label: 'NRI Insurance', to: '/services/nri', featured: true },
-      { label: 'Retail Insurance', to: '/services/retail' },
-      { label: 'Corporate Insurance', to: '/services/corporate' },
-    ],
-  },
-  { label: 'Clients', to: '/clients' },
-  { label: 'Contact', to: '/contact' },
+// WhatsApp link with the message already typed.
+export const whatsappLink = (message) =>
+  `${site.whatsappHref}?text=${encodeURIComponent(message)}`
+
+// Where clients live. `tz` drives the office-hours conversion.
+export const places = [
+  { id: 'india', label: 'India', city: 'Ghaziabad', tz: 'Asia/Kolkata' },
+  { id: 'uae', label: 'the UAE', city: 'Dubai', tz: 'Asia/Dubai' },
+  { id: 'saudi', label: 'Saudi Arabia', city: 'Riyadh', tz: 'Asia/Riyadh' },
+  { id: 'uk', label: 'the UK', city: 'London', tz: 'Europe/London' },
+  { id: 'us-east', label: 'the eastern US', city: 'New York', tz: 'America/New_York' },
+  { id: 'us-west', label: 'the western US', city: 'San Francisco', tz: 'America/Los_Angeles' },
+  { id: 'canada', label: 'Canada', city: 'Toronto', tz: 'America/Toronto' },
+  { id: 'singapore', label: 'Singapore', city: 'Singapore', tz: 'Asia/Singapore' },
+  { id: 'australia', label: 'Australia', city: 'Sydney', tz: 'Australia/Sydney' },
 ]
 
-export const trustStats = [
-  { value: '40+', label: 'Years of trusted service', icon: 'award' },
-  { value: '10,000+', label: 'Policies serviced', icon: 'document' },
-  { value: '3', label: 'Generations of families insured', icon: 'users' },
-  { value: '24/7', label: 'Claims & renewal support', icon: 'headset' },
+// The list of covers sits in front of these in the header.
+export const nav = [
+  { label: 'For NRIs', to: '/services/nri' },
+  { label: 'About', to: '/about' },
+  { label: 'Awards', to: '/awards' },
+  { label: 'Contact', to: '/contact' },
 ]

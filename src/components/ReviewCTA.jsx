@@ -1,38 +1,28 @@
-import { QRCodeSVG } from 'qrcode.react'
+import { Suspense, lazy } from 'react'
 import { site } from '../data/site.js'
-import Icon from './Icon.jsx'
 
-// Google review link + scannable QR code for in-person / print / WhatsApp use.
+// Loaded only when there is a link to encode.
+const QRCode = lazy(() => import('qrcode.react').then((m) => ({ default: m.QRCodeSVG })))
+
+// Google review link with a QR code for print and in-person use.
+// Shows nothing until site.googleReviewUrl is filled in.
 export default function ReviewCTA() {
+  if (!site.googleReviewUrl) return null
+
   return (
-    <div className="review-card">
-      <div className="qr-box">
-        <QRCodeSVG
-          value={site.googleReviewUrl}
-          size={132}
-          level="M"
-          bgColor="#ffffff"
-          fgColor="#0f2a56"
-          aria-label="QR code linking to our Google review page"
-        />
+    <section className="section section--mist">
+      <div className="container review">
+        <div className="review__code">
+          <Suspense fallback={null}>
+            <QRCode value={site.googleReviewUrl} size={132} level="M" bgColor="#ffffff" fgColor="#0a1a44" title="QR code for our Google review page" />
+          </Suspense>
+        </div>
+        <div>
+          <h2>Are we looking after you well?</h2>
+          <p>Scan the code or use the button to tell others about your experience on Google.</p>
+          <a href={site.googleReviewUrl} target="_blank" rel="noreferrer" className="btn btn--navy">Write a Google review</a>
+        </div>
       </div>
-      <div>
-        <p className="eyebrow">Loved working with us?</p>
-        <h3 style={{ marginBottom: 8 }}>Leave us a Google review</h3>
-        <p style={{ color: 'var(--muted)' }}>
-          Scan the code or tap the button to share your experience. Your feedback
-          helps other families and businesses find trusted insurance advice.
-        </p>
-        <a
-          href={site.googleReviewUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="btn btn--gold"
-          style={{ marginTop: 8 }}
-        >
-          <Icon name="star" size={17} /> Write a review
-        </a>
-      </div>
-    </div>
+    </section>
   )
 }
