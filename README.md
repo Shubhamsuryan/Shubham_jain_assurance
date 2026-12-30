@@ -16,6 +16,6 @@ npm run dev
 ## Scripts
 
 - `npm run dev` — start the dev server
-- `npm run build` — production build
+- `npm run build` — production build, with a finished HTML file for every page
 - `npm run preview` — preview the production build
 - `npm run lint` — run ESLint

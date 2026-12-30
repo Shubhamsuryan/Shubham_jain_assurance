@@ -1,51 +1,40 @@
-# Launch Checklist — Replace Placeholders Before Go-Live
+# Launch checklist
 
-The site is built with **realistic sample content**. Nothing is presented as
-genuine, but all of the below must be replaced/verified before launch.
+Sample testimonials, client names, case studies and awards have been removed
+from the site. Anything left empty in `src/data/site.js` is hidden until filled in.
 
-## Content & data (`src/data/`)
-- [x] `site.js` — phone, email, address added from the live site (jainassure.com)
-- [ ] `site.js` — **confirm the WhatsApp number** (live site lists none; defaulted to the mobile)
-- [ ] `content.js` → `awards` — replace sample awards with JainAssure's real ones
-      (the live site has an "Awards & Achievements" page to source from)
-- [ ] `site.js` → `googleReviewUrl` — paste real Google review link (QR auto-updates)
-- [ ] `site.js` → `mapEmbedUrl` — paste Google Maps embed URL (Contact page map)
-- [ ] `site.js` → `social.*` — real LinkedIn/Facebook/Instagram URLs
-- [ ] `content.js` → `testimonials` — replace with **real, consented** reviews
-- [ ] `content.js` → `clients` — replace with real, **permitted** client names/logos
-- [ ] `content.js` → `successStories` — replace with approved case studies
-- [ ] `content.js` → `milestones` — confirm the legacy/founder wording with Puneet Ji
-- [ ] `services.js` — have an advisor review all three segments' copy & coverage
+## Confirm with the client
+- [ ] Founding year and story. The site says **since 1984**; the previous site said "15+ years"
+- [ ] Company history wording (`content.js` → `milestones`, About page)
+- [ ] Office hours, Monday to Saturday 9:30 am to 6:30 pm IST (`site.js` → `hours` and `hoursLabel`).
+      The cover finder and the NRI time table are calculated from these
+- [ ] The mobile number is WhatsApp-enabled
+- [ ] Award titles and years (`content.js` → `awards`). They come from the photo file names on the previous site
+- [ ] What the QRO certificate covers, or remove the mark from the footer
+- [ ] An advisor has reviewed `covers.js` and `services.js`
+- [ ] Rights to the photos in `public/images/covers`, which came from the previous site
 
-## Enquiry form (`src/components/EnquiryForm.jsx`)
-- [ ] Set `FORM_ENDPOINT` (e.g. a Formspree URL) so enquiries are captured,
-      or confirm the mailto fallback is acceptable
-- [ ] Test a real submission end-to-end
+Left out because they need evidence: "98% claims approval", "95% of claims settled
+within 48 hours", "24/7 support with a 1 minute response", "10,000+ policies".
 
-## Branding
-- [x] Placeholder branded favicon added (`public/favicon.svg`, navy + gold "JA")
-- [ ] Replace it with the final JainAssure logo when ready
-- [ ] Confirm brand colours in `src/index.css` match the logo
-- [ ] Add real office/team/founder photos where `.media-box` placeholders are
-      (Home "why choose us", About story)
+## Fill in
+- [ ] `site.js` → `googleReviewUrl` (shows the review section and QR code)
+- [ ] `site.js` → `social.*` (shows the links in the footer)
+- [ ] `EnquiryForm.jsx` → `FORM_ENDPOINT`, e.g. a Formspree URL. Until then the form opens
+      WhatsApp or email with the details filled in, and nothing is stored
+- [ ] A better source photo for life insurance (that page uses an icon)
 
-## SEO / meta
-- [x] `index.html` title & description set
-- [x] Open Graph / Twitter tags added
-- [ ] Confirm wording of title/description/OG with the client
-- [ ] Add a 1200×630 `public/og-image.png` and uncomment the `og:image` tag
-- [ ] Add `sitemap.xml` + `robots.txt` when the domain is live
+## Hosting
+`npm run build` writes a finished HTML file for every page (`scripts/prerender.js`), so no
+fallback to `index.html` is needed. Unknown addresses get `404.html`, and old WordPress
+URLs redirect to the new pages.
+- [x] Vercel: `vercel.json`
+- [x] Netlify: `public/_redirects`
+- [ ] Apache/Nginx, if used: serve `/about` from `about.html`, use `404.html`, and add the same redirects
+- [x] `robots.txt` and `sitemap.xml` (if the domain isn't jainassure.com, change it in
+      `scripts/prerender.js`, `index.html` and `robots.txt`)
 
-## Hosting note (important)
-This is a **client-side React Router** app, so all paths must fall back to
-`index.html` (otherwise `/services/nri` 404s on refresh). Already configured:
-- [x] **Netlify:** `public/_redirects`
-- [x] **Vercel:** `vercel.json`
-- [ ] **Apache/Nginx (if used instead):** add a fallback to `index.html`
-
-## Off-site (see other docs)
+## Off-site (see the other docs)
 - [ ] Google Business Profile created, verified, photos added
-- [ ] Review workflow + response process in use
-- [ ] LinkedIn page live
-- [ ] Meta (Facebook + Instagram) live
-- [ ] Verification status documented
+- [ ] Review workflow and response process in use
+- [ ] LinkedIn, Facebook and Instagram pages live

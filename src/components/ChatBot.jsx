@@ -1,223 +1,122 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
+import { site, whatsappLink } from '../data/site.js'
 import { BOT, getBotReply } from '../data/chatbot.js'
 
-// Render a tiny subset of "markdown" used in bot replies:
-//   *bold*  and  newlines. Keeps replies readable without a heavy dep.
+// Renders the small subset of formatting used in replies: *bold* and newlines.
 function RichText({ text }) {
-  const lines = text.split('\n')
-  return lines.map((line, i) => (
-    <span key={i}>
+  return text.split('\n').map((line, i) => (
+    <span key={i} className="cbot-line">
       {line.split(/(\*[^*]+\*)/g).map((part, j) =>
-        part.startsWith('*') && part.endsWith('*') ? (
-          <strong key={j}>{part.slice(1, -1)}</strong>
-        ) : (
-          <span key={j}>{part}</span>
-        ),
+        /^\*.+\*$/.test(part) ? <strong key={j}>{part.slice(1, -1)}</strong> : part,
       )}
-      {i < lines.length - 1 && <br />}
     </span>
   ))
 }
 
-const now = () =>
-  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-let idSeq = 0
-const uid = () => `m${++idSeq}`
-
 export default function ChatBot() {
   const [open, setOpen] = useState(false)
-  const [messages, setMessages] = useState([])
+  const [messages, setMessages] = useState([{ id: 0, from: 'bot', text: BOT.greeting }])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
   const [suggestions, setSuggestions] = useState(BOT.quickReplies)
-  const [unread, setUnread] = useState(true)
-  const [booted, setBooted] = useState(false)
 
-  const scrollRef = useRef(null)
+  const bodyRef = useRef(null)
   const inputRef = useRef(null)
+  const fabRef = useRef(null)
 
-  // Auto-scroll to newest message / typing indicator.
   useEffect(() => {
-    const el = scrollRef.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    const el = bodyRef.current
+    if (open && el) el.scrollTop = el.scrollHeight
   }, [messages, typing, open])
 
-  // Focus the composer shortly after the open animation starts.
+  // The visitor asked for the chat, so put the cursor where they'll type.
   useEffect(() => {
-    if (!open) return
-    const t = setTimeout(() => inputRef.current?.focus(), 350)
-    return () => clearTimeout(t)
+    if (open) inputRef.current?.focus()
   }, [open])
 
-  // Toggle the panel. The first open seeds the greeting (with a brief
-  // "typing" delay) and clears the unread badge — done here, in the event
-  // handler, rather than in an effect.
-  const togglePanel = useCallback(() => {
-    setOpen((wasOpen) => {
-      const nextOpen = !wasOpen
-      if (nextOpen) {
-        setUnread(false)
-        if (!booted) {
-          setBooted(true)
-          setTyping(true)
-          setTimeout(() => {
-            setTyping(false)
-            setMessages([
-              { id: uid(), from: 'bot', text: BOT.greeting, time: now() },
-            ])
-          }, 700)
-        }
-      }
-      return nextOpen
-    })
-  }, [booted])
+  const close = () => {
+    setOpen(false)
+    fabRef.current?.focus()
+  }
 
-  const send = useCallback(
-    async (raw) => {
-      const text = (raw ?? input).trim()
-      if (!text || typing) return
+  const add = (from, text) => setMessages((m) => [...m, { id: m.length, from, text }])
 
-      setInput('')
-      setSuggestions([])
-      setMessages((m) => [
-        ...m,
-        { id: uid(), from: 'user', text, time: now() },
-      ])
-      setTyping(true)
-
-      // 🔌 Swap getBotReply for the real API — the UI stays the same.
-      const reply = await getBotReply(text, messages)
-
-      setTyping(false)
-      setMessages((m) => [
-        ...m,
-        { id: uid(), from: 'bot', text: reply.text, time: now() },
-      ])
-      setSuggestions(reply.suggestions || [])
-    },
-    [input, typing, messages],
-  )
-
-  const onKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      send()
-    }
+  const send = async (raw) => {
+    const text = raw.trim()
+    if (!text || typing) return
+    setInput('')
+    setSuggestions([])
+    add('user', text)
+    setTyping(true)
+    const reply = await getBotReply(text, messages)
+    setTyping(false)
+    add('bot', reply.text)
+    setSuggestions(reply.suggestions)
   }
 
   return (
-    <>
-      {/* Launcher ------------------------------------------------------- */}
-      <button
-        className={`cbot-fab ${open ? 'is-open' : ''}`}
-        onClick={togglePanel}
-        aria-label={open ? 'Close chat' : 'Open chat'}
-        aria-expanded={open}
-      >
-        <span className="cbot-fab__icon cbot-fab__icon--chat">
-          <Icon name="robot" size={28} />
-        </span>
-        <span className="cbot-fab__icon cbot-fab__icon--close">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </span>
-        {unread && !open && <span className="cbot-fab__badge">1</span>}
-      </button>
+    <div className="cbot" onKeyDown={(e) => e.key === 'Escape' && open && close()}>
+      {/* On phones this is a bar with call, WhatsApp and chat. On larger
+          screens only the chat button shows. */}
+      <div className="dock">
+        <a className="dock__link" href={site.phoneHref}><Icon name="phone" size={22} /> Call</a>
+        <a className="dock__link" href={whatsappLink('Hello JainAssure, I’d like some advice about insurance.')} target="_blank" rel="noreferrer">
+          <Icon name="whatsapp" size={22} /> WhatsApp
+        </a>
+        <button
+          ref={fabRef}
+          type="button"
+          className="cbot-fab"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? 'Close chat' : 'Open chat'}
+          aria-expanded={open}
+          aria-controls="chat-panel"
+        >
+          <Icon name={open ? 'close' : 'chat'} size={28} />
+          <span className="cbot-fab__text" aria-hidden="true">Chat</span>
+        </button>
+      </div>
 
-      {/* Panel ---------------------------------------------------------- */}
-      <div
-        className={`cbot-panel ${open ? 'is-open' : ''}`}
-        role="dialog"
-        aria-label={`${BOT.role} chat`}
-        aria-hidden={!open}
-      >
-        {/* Header */}
+      <section id="chat-panel" className={`cbot-panel ${open ? 'is-open' : ''}`} aria-label="Chat" inert={!open}>
         <header className="cbot-head">
-          <div className="cbot-head__avatar">
-            <Icon name="headset" size={22} />
-            <span className="cbot-head__status" />
-          </div>
-          <div className="cbot-head__meta">
+          <div>
             <strong>{BOT.name}</strong>
-            <span>{BOT.role} · <em>Online</em></span>
+            <span>{BOT.role}</span>
           </div>
-          <button
-            className="cbot-head__close"
-            onClick={() => setOpen(false)}
-            aria-label="Minimise chat"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M5 13h14" />
-            </svg>
-          </button>
+          <button type="button" onClick={close} aria-label="Close chat"><Icon name="close" size={22} /></button>
         </header>
 
-        {/* Messages */}
-        <div className="cbot-body" ref={scrollRef}>
+        <div className="cbot-body" ref={bodyRef} role="log" aria-live="polite">
           {messages.map((m) => (
-            <div key={m.id} className={`cbot-row cbot-row--${m.from}`}>
-              {m.from === 'bot' && (
-                <span className="cbot-row__avatar">
-                  <Icon name="headset" size={15} />
-                </span>
-              )}
-              <div className="cbot-bubble">
-                <RichText text={m.text} />
-                <time className="cbot-bubble__time">{m.time}</time>
-              </div>
-            </div>
+            <div key={m.id} className={`cbot-bubble cbot-bubble--${m.from}`}><RichText text={m.text} /></div>
           ))}
-
-          {typing && (
-            <div className="cbot-row cbot-row--bot">
-              <span className="cbot-row__avatar">
-                <Icon name="headset" size={15} />
-              </span>
-              <div className="cbot-bubble cbot-bubble--typing" aria-label="Assistant is typing">
-                <span /><span /><span />
-              </div>
-            </div>
-          )}
+          {typing && <div className="cbot-bubble cbot-bubble--bot">Typing…</div>}
         </div>
 
-        {/* Quick replies */}
         {suggestions.length > 0 && !typing && (
           <div className="cbot-chips">
             {suggestions.map((s) => (
-              <button key={s} className="cbot-chip" onClick={() => send(s)}>
-                {s}
-              </button>
+              <button key={s} type="button" onClick={() => send(s)}>{s}</button>
             ))}
           </div>
         )}
 
-        {/* Composer */}
-        <div className="cbot-input">
+        <form className="cbot-input" onSubmit={(e) => { e.preventDefault(); send(input) }}>
           <input
             ref={inputRef}
             type="text"
+            name="chat-message"
+            autoComplete="off"
+            aria-label="Your question"
+            placeholder="Ask about a cover or a claim…"
             value={input}
-            placeholder="Type your message…"
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={onKeyDown}
-            aria-label="Message"
           />
-          <button
-            className="cbot-send"
-            onClick={() => send()}
-            disabled={!input.trim() || typing}
-            aria-label="Send message"
-          >
-            <Icon name="send" size={19} />
-          </button>
-        </div>
+          <button type="submit" aria-label="Send question"><Icon name="send" size={20} /></button>
+        </form>
         <p className="cbot-foot">{BOT.disclaimer}</p>
-      </div>
-    </>
+      </section>
+    </div>
   )
 }

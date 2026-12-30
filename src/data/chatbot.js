@@ -1,187 +1,102 @@
 // ---------------------------------------------------------------------------
-// Chatbot knowledge base + reply engine.
+// Chat assistant: answers built from the site's own content.
 //
-// ⚠️  DUMMY / HARDCODED for now. Every answer below is derived from the
-// existing site content (services, contact details, trust stats). When the
-// real backend is ready, you only need to replace the body of `getBotReply()`
-// with a `fetch()` call — the ChatBot component already treats it as async,
-// so nothing in the UI has to change. See the clearly marked block at the
-// bottom of this file.
+// There is no backend yet. When there is one, replace the body of
+// `getBotReply()` at the bottom with a `fetch()` call. The ChatBot component
+// already treats it as async, so the UI doesn't change.
 // ---------------------------------------------------------------------------
 
 import { site } from './site.js'
-import { serviceList } from './services.js'
+import { covers } from './covers.js'
+import { services, serviceList } from './services.js'
 
-// The friendly identity of the assistant.
 export const BOT = {
   name: 'Ira',
-  role: `${site.name} Assistant`,
+  role: 'Automated assistant',
   greeting:
-    `Hi, I'm Ira — your ${site.name} assistant. 👋\n` +
-    `I can help you with insurance for NRIs, families and businesses, or connect you with our team. What can I help you with today?`,
-  // Shown as tappable chips under the greeting.
-  quickReplies: [
-    'NRI Insurance',
-    'Retail / Family cover',
-    'Corporate Insurance',
-    'Talk to a human',
-  ],
-  // Small print under the composer.
-  disclaimer: 'Automated assistant · responses are for guidance only',
+    'Hi, I’m Ira, JainAssure’s automated assistant. I can explain the insurance we arrange, or tell you how to reach the team. What would you like to know?',
+  quickReplies: ['Health insurance', 'Insurance for NRIs', 'Business insurance', 'Talk to a person'],
+  disclaimer: 'Automated answers for general guidance only',
 }
-
-// --- Helpers ---------------------------------------------------------------
-
-const has = (text, ...words) => words.some((w) => text.includes(w))
-
-const servicesSummary = () =>
-  serviceList
-    .map((s) => `${s.icon}  *${s.title}* — ${s.short}`)
-    .join('\n')
 
 const contactBlock = () =>
-  `📞  Call: ${site.phone}\n` +
-  `💬  WhatsApp: ${site.whatsapp}\n` +
-  `✉️  Email: ${site.email}\n` +
-  `📍  ${site.address}`
+  `Call or WhatsApp: ${site.phone}\nEmail: ${site.email}\nHours: ${site.hoursLabel}`
 
-// --- Canned answers, keyed to intent --------------------------------------
-// Each entry: { match(text) -> bool, reply, suggestions? }
+const bullets = (items) => items.map((i) => `• ${i}`).join('\n')
 
-const INTENTS = [
-  {
-    id: 'greeting',
-    match: (t) => has(t, 'hi', 'hello', 'hey', 'namaste', 'good morning', 'good evening'),
-    reply: () => `Hello! 😊 How can I help you today?`,
-    suggestions: ['NRI Insurance', 'Retail / Family cover', 'Corporate Insurance', 'Contact'],
-  },
-  {
-    id: 'nri',
-    match: (t) => has(t, 'nri', 'abroad', 'overseas', 'foreign', 'non-resident', 'non resident', 'dubai', 'gulf', 'uk', 'usa'),
-    reply: () => {
-      const s = serviceList.find((x) => x.slug === 'nri')
-      return (
-        `🌏  *NRI Insurance* — ${s.tagline}\n\n` +
-        `We help Non-Resident Indians cover health, life, property and investments back home, and we handle paperwork & claims across time zones. Popular covers:\n` +
-        s.coverage.slice(0, 4).map((c) => `• ${c.name}`).join('\n') +
-        `\n\nWould you like a callback, or details on a specific cover?`
-      )
-    },
-    suggestions: ['NRI Health Insurance', 'How are premiums paid?', 'Request a callback'],
-  },
-  {
-    id: 'retail',
-    match: (t) => has(t, 'retail', 'family', 'personal', 'individual', 'health insurance', 'mediclaim', 'term', 'life insurance', 'motor', 'car', 'home insurance', 'travel'),
-    reply: () => {
-      const s = serviceList.find((x) => x.slug === 'retail')
-      return (
-        `👨‍👩‍👧  *Retail Insurance* — ${s.tagline}\n\n` +
-        `Everyday protection for individuals & families. We compare across insurers so you only pay for what you need:\n` +
-        s.coverage.slice(0, 5).map((c) => `• ${c.name}`).join('\n') +
-        `\n…and more. Want help choosing the right plan?`
-      )
-    },
-    suggestions: ['Compare health plans', 'Request a callback', 'Talk to a human'],
-  },
-  {
-    id: 'corporate',
-    match: (t) => has(t, 'corporate', 'business', 'company', 'employee', 'group health', 'group', 'sme', 'liability', 'cyber', 'marine', 'workmen'),
-    reply: () => {
-      const s = serviceList.find((x) => x.slug === 'corporate')
-      return (
-        `🏢  *Corporate Insurance* — ${s.tagline}\n\n` +
-        `Risk cover for businesses of every size — from group health to property, liability and project cover:\n` +
-        s.coverage.slice(0, 5).map((c) => `• ${c.name}`).join('\n') +
-        `\n\nTell me your team size or industry and we'll shape a programme for you.`
-      )
-    },
-    suggestions: ['Group health for my team', 'Request a callback', 'Talk to a human'],
-  },
-  {
-    id: 'services',
-    match: (t) => has(t, 'service', 'cover', 'coverage', 'what do you', 'what can you', 'policies', 'products', 'options'),
-    reply: () =>
-      `We offer three main segments:\n\n${servicesSummary()}\n\nWhich one would you like to explore?`,
-    suggestions: ['NRI Insurance', 'Retail / Family cover', 'Corporate Insurance'],
-  },
-  {
-    id: 'claims',
-    match: (t) => has(t, 'claim', 'hospital', 'settle', 'reimburse', 'cashless'),
-    reply: () =>
-      `🤝  *Claims support is included.* Your relationship manager coordinates documents, insurer approval and hospital liaison — even if you're abroad. We follow up until settlement.\n\nIs this for an existing policy? I can connect you with our claims team.`,
-    suggestions: ['Request a callback', 'Talk to a human'],
-  },
-  {
-    id: 'premium',
-    match: (t) => has(t, 'premium', 'pay', 'payment', 'cost', 'price', 'quote', 'how much', 'nre', 'nro'),
-    reply: () =>
-      `Premiums depend on your age, cover and insurer. For NRIs, premiums can be paid from your NRE/NRO account or by a family member in India, and we set up auto-renewal so nothing lapses.\n\nShare a few details and we'll prepare a tailored quote — want a callback?`,
-    suggestions: ['Request a callback', 'NRI Insurance', 'Talk to a human'],
-  },
-  {
-    id: 'contact',
-    match: (t) => has(t, 'contact', 'phone', 'call', 'number', 'email', 'reach', 'address', 'office', 'location', 'whatsapp'),
-    reply: () => `Here's how to reach us:\n\n${contactBlock()}`,
-    suggestions: ['Request a callback', 'Services'],
-  },
-  {
-    id: 'hours',
-    match: (t) => has(t, 'hour', 'open', 'timing', 'available', 'when', '24/7', 'weekend'),
-    reply: () =>
-      `We offer *24/7 claims & renewal support*, and for NRIs we align to your time zone over WhatsApp and email. For a conversation with an advisor, leave your number and a good time to call.`,
-    suggestions: ['Request a callback', 'Contact'],
-  },
-  {
-    id: 'about',
-    match: (t) => has(t, 'about', 'who are', 'trust', 'experience', 'year', 'history', 'reliable', 'why you'),
-    reply: () =>
-      `${site.name} has provided insurance families can trust since ${site.foundedYear} — that's *${site.yearsOfService}+ years*, 10,000+ policies serviced and 3 generations of families insured. Unbiased advice, and real help at claim time. 🛡️`,
-    suggestions: ['Services', 'Talk to a human'],
-  },
-  {
-    id: 'callback',
-    match: (t) => has(t, 'callback', 'call back', 'call me', 'human', 'agent', 'advisor', 'representative', 'talk to', 'speak'),
-    reply: () =>
-      `Of course — our team will be glad to help personally. 🙌\n\nThe quickest way:\n${contactBlock()}\n\nOr share your name & number here and an advisor will reach out. (Live handoff is coming soon.)`,
-    suggestions: ['Services', 'Contact'],
-  },
-  {
-    id: 'thanks',
-    match: (t) => has(t, 'thank', 'thanks', 'great', 'awesome', 'ok', 'okay', 'cool'),
-    reply: () => `You're welcome! 😊 Is there anything else I can help you with?`,
-    suggestions: ['Services', 'Contact', 'Talk to a human'],
-  },
-]
-
-const FALLBACK = {
-  reply: () =>
-    `I want to make sure you get the right answer. I can help with *NRI*, *Retail/Family* and *Corporate* insurance, claims, premiums and contact details.\n\nYou can also reach our team directly:\n${contactBlock()}`,
-  suggestions: ['NRI Insurance', 'Retail / Family cover', 'Corporate Insurance', 'Talk to a human'],
+const coverReply = (slug) => () => {
+  const c = covers.find((x) => x.slug === slug)
+  return `*${c.name}*\n${c.summary}\n\nIt can cover:\n${bullets(c.covers.map((x) => x.t))}\n\nCheck first: ${c.checks[0].toLowerCase()}.`
 }
 
-// ===========================================================================
-// 🔌  REPLACE THIS FUNCTION WHEN THE REAL BACKEND IS READY.
-//
-// Keep the same signature — `async (message, history) => ({ text, suggestions })`
-// — and the ChatBot UI will work unchanged. For the real API it becomes, e.g.:
-//
-//   const res = await fetch('/api/chat', {
-//     method: 'POST',
-//     headers: { 'Content-Type': 'application/json' },
-//     body: JSON.stringify({ message, history }),
-//   })
-//   const data = await res.json()
-//   return { text: data.reply, suggestions: data.suggestions ?? [] }
-// ===========================================================================
+const segmentReply = (slug) => () => {
+  const s = services[slug]
+  return `*${s.title}*\n${s.intro}\n\nWe arrange:\n${bullets(s.coverage.slice(0, 6).map((c) => c.name))}`
+}
+
+const NEXT = ['Request a call back', 'How do claims work?', 'All insurance']
+
+// Checked in order, so specific topics come before general ones. Each word
+// matches from the start of a word: 'claim' matches 'claims', and 'hi' has a
+// trailing $ so it doesn't match 'hire' or 'child'.
+const INTENTS = [
+  { words: ['call back', 'callback', 'call me', 'human', 'person$', 'someone', 'agent', 'advisor', 'talk to', 'speak'],
+    reply: () => `You can reach the team directly:\n\n${contactBlock()}\n\nOr leave your number on the Contact page and we’ll call you.`,
+    suggestions: ['All insurance', 'How do claims work?'] },
+  { words: ['claim', 'settle', 'reimburse'],
+    reply: () => '*We help you claim.* Tell us what happened, and we’ll tell you which documents the insurer needs, help you prepare them and follow up until it’s settled. For an existing claim, please call or WhatsApp the team.',
+    suggestions: ['Talk to a person', 'All insurance'] },
+  { words: ['premium', 'pay$', 'payment', 'cost', 'price', 'quote', 'how much', 'nre$', 'nro$'],
+    reply: () => 'Premiums depend on your age, the cover and the insurer, so we compare a few for you. If you live abroad, you can pay from an NRE or NRO account, or through family in India.',
+    suggestions: ['Request a call back', 'Insurance for NRIs'] },
+  { words: ['nri', 'abroad', 'overseas', 'foreign', 'non-resident', 'non resident', 'dubai', 'gulf', 'uk$', 'usa$'], reply: segmentReply('nri') },
+  { words: ['critical', 'cancer', 'stroke', 'heart attack'], reply: coverReply('critical-illness') },
+  { words: ['group', 'employee', 'corporate', 'company', 'sme$', 'workmen'], reply: segmentReply('corporate') },
+  { words: ['mwp', 'married wom', 'creditor'], reply: coverReply('mwp-act') },
+  { words: ['cyber', 'hack', 'data breach', 'phishing'], reply: coverReply('cyber') },
+  { words: ['marine', 'cargo', 'ship', 'transit', 'freight'], reply: coverReply('marine') },
+  { words: ['liability', 'lawsuit'], reply: coverReply('liability') },
+  { words: ['business'], reply: coverReply('business') },
+  { words: ['education', 'child', 'college'], reply: coverReply('child-education') },
+  { words: ['retire', 'pension'], reply: coverReply('retirement') },
+  { words: ['travel', 'trip', 'flight', 'baggage'], reply: coverReply('travel') },
+  { words: ['motor', 'car$', 'cars$', 'bike', 'vehicle', 'two-wheeler'], reply: coverReply('motor') },
+  { words: ['fire', 'property', 'home insurance', 'house'], reply: coverReply('fire') },
+  { words: ['health', 'mediclaim', 'hospital', 'cashless', 'parents'], reply: coverReply('health') },
+  { words: ['term', 'life'], reply: coverReply('life') },
+  { words: ['family', 'personal', 'individual', 'retail'], reply: segmentReply('retail') },
+  { words: ['contact', 'phone', 'call', 'number', 'email', 'reach', 'address', 'office', 'location', 'whatsapp', 'hour', 'open', 'timing', 'weekend'],
+    reply: () => `${contactBlock()}\nOffice: ${site.address}`,
+    suggestions: ['Request a call back', 'All insurance'] },
+  { words: ['about', 'who are', 'experience', 'history', 'award', 'trust'],
+    reply: () => `JainAssure is a family insurance business in Ghaziabad, started in ${site.foundedYear}. We compare insurers, explain the differences and help you claim.`,
+    suggestions: ['All insurance', 'Talk to a person'] },
+  { words: ['insurance', 'service', 'cover', 'what do you', 'what can you', 'policies', 'policy', 'products', 'options'],
+    reply: () => `We arrange:\n${bullets(covers.map((c) => c.name))}\n\nWe work with ${serviceList.length} kinds of client: NRIs, families and businesses.`,
+    suggestions: ['Health insurance', 'Life insurance', 'Insurance for NRIs', 'Business insurance'] },
+  { words: ['hi$', 'hello', 'hey$', 'namaste', 'good morning', 'good evening'],
+    reply: () => 'Hello! What would you like to protect?',
+    suggestions: BOT.quickReplies },
+  { words: ['thank', 'great', 'ok$', 'okay'],
+    reply: () => 'You’re welcome. Anything else you’d like to know?',
+    suggestions: ['All insurance', 'Talk to a person'] },
+]
+
+for (const intent of INTENTS) {
+  intent.pattern = new RegExp(`\\b(?:${intent.words.map((w) => w.replace(/\$$/, '\\b')).join('|')})`, 'i')
+}
+
+const FALLBACK = {
+  reply: () => `I don’t have an answer for that. The team will:\n\n${contactBlock()}`,
+  suggestions: BOT.quickReplies,
+}
+
+// ---------------------------------------------------------------------------
+// Replace this when the real backend is ready. Keep the signature:
+//   async (message, history) => ({ text, suggestions })
+// ---------------------------------------------------------------------------
 export async function getBotReply(message /* , history */) {
-  // Simulate network latency so the typing animation feels real.
-  await new Promise((r) => setTimeout(r, 650 + Math.random() * 600))
-
-  const text = (message || '').toLowerCase().trim()
-  const intent = INTENTS.find((i) => i.match(text)) || FALLBACK
-
-  return {
-    text: typeof intent.reply === 'function' ? intent.reply() : intent.reply,
-    suggestions: intent.suggestions || FALLBACK.suggestions,
-  }
+  await new Promise((r) => setTimeout(r, 450))
+  const intent = INTENTS.find((i) => i.pattern.test(message)) || FALLBACK
+  return { text: intent.reply(), suggestions: intent.suggestions || NEXT }
 }

@@ -1,4 +1,117 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "redirects": [
+    {
+      "source": "/health-insurance",
+      "destination": "/services/health",
+      "permanent": true
+    },
+    {
+      "source": "/motor-insurance",
+      "destination": "/services/motor",
+      "permanent": true
+    },
+    {
+      "source": "/business-insurance",
+      "destination": "/services/business",
+      "permanent": true
+    },
+    {
+      "source": "/travelling-insurance",
+      "destination": "/services/travel",
+      "permanent": true
+    },
+    {
+      "source": "/child-education-planning",
+      "destination": "/services/child-education",
+      "permanent": true
+    },
+    {
+      "source": "/critical-insurance",
+      "destination": "/services/critical-illness",
+      "permanent": true
+    },
+    {
+      "source": "/cyber-insurance",
+      "destination": "/services/cyber",
+      "permanent": true
+    },
+    {
+      "source": "/fire-insurance",
+      "destination": "/services/fire",
+      "permanent": true
+    },
+    {
+      "source": "/liability-insurance",
+      "destination": "/services/liability",
+      "permanent": true
+    },
+    {
+      "source": "/marine-insurance",
+      "destination": "/services/marine",
+      "permanent": true
+    },
+    {
+      "source": "/mwp-insurance",
+      "destination": "/services/mwp-act",
+      "permanent": true
+    },
+    {
+      "source": "/nri-insurance",
+      "destination": "/services/nri",
+      "permanent": true
+    },
+    {
+      "source": "/retirement-plan",
+      "destination": "/services/retirement",
+      "permanent": true
+    },
+    {
+      "source": "/about-us",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/contact-us",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/enquire-now",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/awards-and-achievments",
+      "destination": "/awards",
+      "permanent": true
+    },
+    {
+      "source": "/clients",
+      "destination": "/awards",
+      "permanent": true
+    }
+  ],
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    }
+  ],
+  "cleanUrls": true
 }

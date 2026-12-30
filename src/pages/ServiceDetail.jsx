@@ -1,152 +1,159 @@
-import { useParams, Navigate, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { services } from '../data/services.js'
-import { testimonials } from '../data/content.js'
-import { PageHead, SectionHead, Testimonial, CTABanner } from '../components/common.jsx'
+import { coverBySlug, coverGroups, coversInGroup } from '../data/covers.js'
+import { claimSteps } from '../data/content.js'
+import { Faqs, OfficeHours, PageHead, Steps, WhatsAppButton } from '../components/common.jsx'
 import EnquiryForm from '../components/EnquiryForm.jsx'
-import Reveal from '../components/Reveal.jsx'
 import Icon from '../components/Icon.jsx'
-import { coverageIcon } from '../lib/coverageIcon.js'
+import NotFound from './NotFound.jsx'
+import { usePageMeta } from '../lib/usePageMeta.js'
 
-const CLAIM_STEPS = [
-  { ic: 'chat', t: 'Notify us', d: 'Tell us about the claim — one message is enough to get started.' },
-  { ic: 'document', t: 'We prepare papers', d: 'We help gather and submit the documentation the insurer needs.' },
-  { ic: 'headset', t: 'We follow up', d: 'We liaise with the insurer and keep you updated until it’s settled.' },
-]
-
+// /services/:slug is either a client segment (nri, retail, corporate) or one cover.
 export default function ServiceDetail() {
   const { slug } = useParams()
-  const service = services[slug]
+  if (services[slug]) return <Segment key={slug} service={services[slug]} />
+  if (coverBySlug[slug]) return <Cover key={slug} cover={coverBySlug[slug]} />
+  return <NotFound />
+}
 
-  if (!service) return <Navigate to="/services" replace />
+const TRAIL = [{ label: 'Insurance', to: '/services' }]
 
-  const related = testimonials.filter((t) => t.segment.toLowerCase() === slug)
+function HeadActions({ about }) {
+  return (
+    <>
+      <a href="#enquire" className="btn btn--marigold">Request a call back</a>
+      <WhatsAppButton message={`Hello JainAssure, I’d like to know more about ${about.toLowerCase().replace(/^nri/, 'NRI').replace(/^mwp act/, 'MWP Act')}.`} />
+    </>
+  )
+}
+
+function Enquire({ title, service }) {
+  return (
+    <section className="section section--mist" id="enquire">
+      <div className="container split split--top split--form">
+        <div>
+          <h2>{title}</h2>
+          <p className="lead">Leave your number and we’ll call to talk it through. We’ll compare insurers for you, and there’s no obligation to buy.</p>
+        </div>
+        <EnquiryForm service={service} />
+      </div>
+    </section>
+  )
+}
+
+function Cover({ cover }) {
+  usePageMeta(cover.name, cover.summary)
+  const group = coverGroups.find((g) => g.id === cover.group)
+  const related = coversInGroup(cover.group).filter((c) => c.slug !== cover.slug)
 
   return (
     <>
-      <PageHead
-        crumb={<><Link to="/services">Services</Link> <span aria-hidden="true">›</span> {service.title}</>}
-        title={service.title}
-        subtitle={service.tagline}
-      />
+      <PageHead title={cover.name} text={cover.summary} trail={TRAIL} image={cover.image} icon={cover.icon}>
+        <HeadActions about={cover.name} />
+      </PageHead>
 
-      {/* Intro */}
       <section className="section">
-        <div className="container split">
-          <Reveal>
-            <p className="eyebrow">{service.short}</p>
-            <h2>What this cover is for</h2>
-            <p className="lead">{service.intro}</p>
-            <Link to="/contact" className="btn btn--primary" style={{ marginTop: 12 }}>
-              Talk to an advisor <Icon name="arrow-right" size={17} />
-            </Link>
-          </Reveal>
-          <Reveal delay={120}>
-            <div className="card" style={{ background: 'var(--bg-alt)' }}>
-              <h3>Why clients choose us for this</h3>
-              <ul className="feature-list" style={{ marginTop: 16 }}>
-                {service.why.map((w) => (
-                  <li key={w}><Icon name="check" size={18} /> {w}</li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Coverage */}
-      <section className="section section--alt">
-        <div className="container">
-          <Reveal>
-            <SectionHead
-              eyebrow="What's covered"
-              title="Types of cover we arrange"
-              text="Plans are tailored to your situation — these are the main categories we help with."
-            />
-          </Reveal>
-          <div className="grid grid--3">
-            {service.coverage.map((c, i) => (
-              <Reveal key={c.name} delay={(i % 3) * 80}>
-                <article className="cover-card">
-                  <span className="cover-card__ico"><Icon name={coverageIcon(c.name)} size={24} /></span>
-                  <div>
-                    <h3>{c.name}</h3>
-                    <p>{c.desc}</p>
-                  </div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Claims process */}
-      <section className="section">
-        <div className="container">
-          <Reveal>
-            <SectionHead center eyebrow="At claim time" title="We handle the hard part" text="The part that matters most — here's how a claim works with us." />
-          </Reveal>
-          <div className="grid grid--3">
-            {CLAIM_STEPS.map((s, i) => (
-              <Reveal key={s.t} delay={i * 90}>
-                <article className="card feature">
-                  <span className="feature__ico"><Icon name={s.ic} size={26} /></span>
-                  <h3>{s.t}</h3>
-                  <p>{s.d}</p>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQs */}
-      {service.faqs?.length > 0 && (
-        <section className="section section--alt">
-          <div className="container" style={{ maxWidth: 840 }}>
-            <Reveal><SectionHead center eyebrow="Good to know" title="Frequently asked questions" /></Reveal>
-            <Reveal>
-              <div>
-                {service.faqs.map((f) => (
-                  <details className="faq" key={f.q}>
-                    <summary>{f.q}</summary>
-                    <div className="faq__body">{f.a}</div>
-                  </details>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-        </section>
-      )}
-
-      {/* Related testimonials */}
-      {related.length > 0 && (
-        <section className="section">
-          <div className="container">
-            <Reveal>
-              <SectionHead center title={`What ${service.short} clients say`} text="Sample testimonials — replace with real reviews before launch." />
-            </Reveal>
-            <div className="grid grid--2">
-              {related.map((t, i) => (
-                <Reveal key={t.name} delay={i * 90}><Testimonial item={t} /></Reveal>
+        <div className="container cover-body">
+          <div>
+            <h2>What it can cover</h2>
+            <dl className="defs">
+              {cover.covers.map((c) => (
+                <div key={c.t}>
+                  <dt>{c.t}</dt>
+                  <dd>{c.d}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
+            {cover.extra && (
+              <>
+                <h2 className="cover-body__extra">{cover.extra.title}</h2>
+                <ul className="bullets">
+                  {cover.extra.items.map((i) => <li key={i}>{i}</li>)}
+                </ul>
+              </>
+            )}
+            <p className="small">Cover varies between insurers and plans. The policy document has the final word.</p>
           </div>
-        </section>
-      )}
-
-      {/* Enquiry */}
-      <section className="section section--alt">
-        <div className="container" style={{ maxWidth: 780 }}>
-          <Reveal><SectionHead center eyebrow="Get started" title={`Enquire about ${service.title}`} /></Reveal>
-          <Reveal><EnquiryForm /></Reveal>
+          <aside className="checks">
+            <h2>Check before you buy</h2>
+            <ul>
+              {cover.checks.map((c) => <li key={c}><Icon name="check" size={22} />{c}</li>)}
+            </ul>
+            <p>We go through these with you for every plan we suggest.</p>
+          </aside>
         </div>
       </section>
 
-      <section className="section--tight">
+      <section className="section section--navy">
         <div className="container">
-          <Reveal><CTABanner /></Reveal>
+          <div className="section-head"><h2>When you need to claim</h2></div>
+          <Steps items={claimSteps} />
         </div>
       </section>
+
+      <Enquire title={`Ask us about ${cover.name.replace(/^(?!MWP)./, (m) => m.toLowerCase())}`} service={cover.name} />
+
+      <section className="section">
+        <div className="container story">
+          <h2>More for {group.title.toLowerCase()}</h2>
+          <ul className="link-list">
+            {related.map((c) => (
+              <li key={c.slug}><Link to={`/services/${c.slug}`}>{c.name}</Link></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
+  )
+}
+
+function Segment({ service }) {
+  usePageMeta(service.title, service.tagline)
+  const isNri = service.slug === 'nri'
+
+  return (
+    <>
+      <PageHead title={service.title} text={service.tagline} trail={TRAIL} image={service.image} imagePosition={service.imagePosition}>
+        <HeadActions about={service.title} />
+      </PageHead>
+
+      <section className="section">
+        <div className="container story">
+          <div>
+            <h2>What we arrange</h2>
+            <p>{service.intro}</p>
+          </div>
+          <dl className="defs">
+            {service.coverage.map((c) => (
+              <div key={c.name}>
+                <dt>{c.cover ? <Link to={`/services/${c.cover}`}>{c.name}</Link> : c.name}</dt>
+                <dd>{c.desc}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="section section--navy">
+        <div className={`container ${isNri ? 'split' : ''}`}>
+          <div>
+            <h2>{isNri ? 'We work around your day' : 'How we work with you'}</h2>
+            <ul className={`ticks ${isNri ? '' : 'ticks--wide'}`}>
+              {service.why.map((w) => <li key={w}>{w}</li>)}
+            </ul>
+          </div>
+          {isNri && <OfficeHours />}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container story">
+          <h2>Common questions</h2>
+          <Faqs items={service.faqs} />
+        </div>
+      </section>
+
+      <Enquire title="Talk to an advisor" service={isNri ? 'NRI insurance' : undefined} />
     </>
   )
 }

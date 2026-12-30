@@ -1,36 +1,40 @@
+import { Link } from 'react-router-dom'
 import { serviceList } from '../data/services.js'
-import { PageHead, SectionHead, ServiceCard, CTABanner } from '../components/common.jsx'
-import Reveal from '../components/Reveal.jsx'
+import { CallBand, CoverDirectory, PageHead } from '../components/common.jsx'
+import Icon from '../components/Icon.jsx'
+import { usePageMeta } from '../lib/usePageMeta.js'
 
 export default function ServicesIndex() {
+  usePageMeta('Insurance we arrange', 'Health, life, motor, travel, property, retirement, business, cyber, marine and NRI insurance, compared across insurers.')
+
   return (
     <>
       <PageHead
-        crumb="Services"
-        title="Our insurance services"
-        subtitle="Independent advice across Retail, Corporate and NRI segments — we compare options across insurers so you only pay for the cover you need."
+        title="Insurance for every part of life and work"
+        text="We compare plans across insurers and explain the differences, so you pay only for the cover you need."
       />
-
-      <section className="section">
+      <section className="section section--covers">
+        <div className="container"><CoverDirectory headingLevel="h2" /></div>
+      </section>
+      <section className="section section--mist">
         <div className="container">
-          <Reveal>
-            <SectionHead center eyebrow="Choose a segment" title="Three ways we protect what matters" />
-          </Reveal>
-          <div className="grid grid--3">
-            {serviceList.map((s, i) => (
-              <Reveal key={s.slug} delay={i * 90}>
-                <ServiceCard service={s} />
-              </Reveal>
-            ))}
+          <div className="section-head">
+            <h2>Or tell us who you’re insuring</h2>
           </div>
+          <ul className="segments">
+            {serviceList.map((s) => (
+              <li key={s.slug}>
+                <Link to={`/services/${s.slug}`}>
+                  <Icon name={s.icon} size={34} />
+                  <strong>{s.title}</strong>
+                  <span>{s.tagline}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
-
-      <section className="section--tight section--alt">
-        <div className="container">
-          <Reveal><CTABanner /></Reveal>
-        </div>
-      </section>
+      <CallBand />
     </>
   )
 }

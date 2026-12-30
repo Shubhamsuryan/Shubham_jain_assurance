@@ -1,89 +1,71 @@
 // ---------------------------------------------------------------------------
-// Testimonials, major clients, success stories and company milestones.
-// SAMPLE content — clearly placeholder. Replace with real, consented material
-// before launch. Do not present sample testimonials as genuine.
+// Awards, company history and process.
+// Awards come from the "Awards & Achievements" page of the previous
+// jainassure.com site. Its photos had no captions, so titles follow the
+// original file names and the text visible in each photo.
 // ---------------------------------------------------------------------------
 
-export const testimonials = [
-  {
-    name: 'Rajesh M.',
-    role: 'NRI client, Dubai',
-    segment: 'NRI',
-    quote:
-      'They manage my parents’ health insurance in India while I’m in the Gulf. A claim came up last year and I didn’t have to fly down — everything was handled for me.',
-    rating: 5,
-  },
-  {
-    name: 'Priya & Amit S.',
-    role: 'Family, retail cover',
-    segment: 'Retail',
-    quote:
-      'We finally understand what our policies actually cover. No pushy selling — just honest advice and reminders so nothing lapses.',
-    rating: 5,
-  },
-  {
-    name: 'Operations Head',
-    role: 'Manufacturing SME',
-    segment: 'Corporate',
-    quote:
-      'Our group health and property cover is renewed on time every year and the claims support has been genuinely responsive.',
-    rating: 5,
-  },
-  {
-    name: 'Sunita K.',
-    role: 'NRI client, London',
-    segment: 'NRI',
-    quote:
-      'Buying a term plan from abroad felt impossible until JainAssure walked me through it over WhatsApp. Signed everything digitally.',
-    rating: 5,
-  },
-]
-
-export const clients = [
-  'Northline Logistics',
-  'Sunrise Textiles',
-  'Meridian Foods',
-  'Apex Engineering',
-  'Greenfield Estates',
-  'Harbour Trading Co.',
-  'Vista Healthcare',
-  'Pinnacle Motors',
-]
-
-export const successStories = [
-  {
-    title: 'Cross-border claim settled without a single trip home',
-    segment: 'NRI',
-    summary:
-      'An NRI client in Dubai needed a cashless hospitalisation claim processed for a parent in India. We coordinated documents, insurer approval and hospital liaison remotely — the family paid nothing out of pocket.',
-  },
-  {
-    title: 'Group health that cut a company’s claim-turnaround in half',
-    segment: 'Corporate',
-    summary:
-      'By restructuring an SME’s group mediclaim and setting up a dedicated servicing desk, we reduced the average claim turnaround and improved employee satisfaction at renewal.',
-  },
-  {
-    title: 'A family’s cover, consolidated and simplified',
-    segment: 'Retail',
-    summary:
-      'A retail client had six overlapping policies from different agents. We consolidated them into a clear, right-sized set — lower premium, better cover, one point of contact.',
-  },
-]
-
-// Awards & recognitions. PLACEHOLDER entries — the current live site has an
-// "Awards & Achievements" page; replace these with JainAssure's real awards.
 export const awards = [
-  { year: '2024', title: 'Top Performing Advisor', body: 'Recognised by a leading insurer for service excellence.' },
-  { year: '2022', title: 'Million Dollar Round Table', body: 'Member recognition for advisory performance.' },
-  { year: '2019', title: 'Customer Service Excellence', body: 'Awarded for claims support and client retention.' },
-  { year: '2015', title: 'Long Service Recognition', body: 'Honoured for decades of trusted advisory service.' },
+  {
+    id: 'tot-2024',
+    image: '/images/awards/tot-2024.webp',
+    small: 800,
+    width: 1600,
+    height: 858,
+    alt: 'A TOT plaque being presented on stage at the LIC TOT, COT and MDRT 2024 Qualifiers Meet',
+    title: 'TOT 2024',
+    text: 'Top of the Table is the highest tier of the Million Dollar Round Table. Presented by LIC’s Meerut Division on 8 August 2024.',
+  },
+  {
+    id: 'tata-aig',
+    image: '/images/awards/tata-aig-no1.webp',
+    small: 450,
+    width: 808,
+    height: 1244,
+    alt: 'Three people on stage with an award, in front of a screen that reads Shubh Jain',
+    title: 'No. 1 with Tata AIG',
+    text: 'First position across India.',
+  },
+  {
+    id: 'diamond',
+    image: '/images/awards/diamond-trophy-amsterdam.webp',
+    small: 450,
+    width: 900,
+    height: 1132,
+    alt: 'Two people holding a trophy on stage at the European Extravaganza event',
+    title: 'Diamond Trophy, Amsterdam',
+    text: 'Received at the European Extravaganza event.',
+  },
+  {
+    id: 'tata-aig-again',
+    image: '/images/awards/tata-aig-no1-again.webp',
+    small: 800,
+    width: 1400,
+    height: 750,
+    alt: 'An award being presented on the Tata AIG stage at The Final Leap event',
+    title: 'No. 1 with Tata AIG, again',
+    text: 'A second time in first position across India.',
+  },
 ]
 
+// Confirm the wording of the company history with Puneet Jain before launch.
 export const milestones = [
-  { year: '1984', text: 'Founded by our late founder — Puneet Ji’s father — on a promise of honest, personal insurance advice.' },
-  { year: '1990s', text: 'Grew from individual policies to serving local businesses and families across the region.' },
-  { year: '2000s', text: 'Expanded into corporate risk and group employee benefits.' },
-  { year: '2010s', text: 'Began serving Non-Resident Indians managing family and assets back home.' },
-  { year: 'Today', text: 'A trusted advisor across Retail, Corporate and NRI segments — now digital-first.' },
+  { year: '1984', text: 'Puneet Jain’s father starts the business on a promise of honest, personal insurance advice.' },
+  { year: '1990s', text: 'Individual policies lead to work with local businesses and more families in the region.' },
+  { year: '2000s', text: 'We add corporate risk and group employee benefits.' },
+  { year: '2010s', text: 'Clients move abroad and ask us to look after things at home. NRI insurance begins.' },
+  { year: 'Today', text: 'Families, companies and NRIs, served in person, on WhatsApp and online.' },
+]
+
+export const steps = [
+  { t: 'Tell us what you need', d: 'Call, message or fill in the form. A few details are enough to start.' },
+  { t: 'We compare insurers', d: 'We shortlist plans and explain what each one covers and leaves out.' },
+  { t: 'You choose and sign', d: 'We handle KYC and paperwork. You can sign digitally from anywhere.' },
+  { t: 'We help you claim', d: 'We prepare documents, speak to the insurer and follow up until it’s settled.' },
+]
+
+export const claimSteps = [
+  { t: 'Tell us what happened', d: 'One call or WhatsApp message is enough to begin.' },
+  { t: 'We prepare the papers', d: 'We tell you what the insurer needs and help you put it together.' },
+  { t: 'We follow up', d: 'We speak to the insurer and keep you updated until the claim is settled.' },
 ]

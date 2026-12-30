@@ -21,15 +21,19 @@ Current website palette (defined in `src/index.css`):
 
 | Token | Value | Use |
 |---|---|---|
-| Navy | `#0f2a56` | Primary brand, headers, footer |
-| Blue | `#1e40af` | Buttons, links, accents |
-| Gold | `#c99a3a` | Highlights, NRI "focus" accents, review CTA |
-| Ink | `#0f172a` | Headings |
-| Slate | `#475569` | Body text |
+| Navy | `#0a1a44` | Logo navy: headings, footer, dark sections |
+| Sky | `#1db1f3` | Logo blue: hero and call band backgrounds, accents |
+| Sky ink | `#00609f` | Links and icons on light backgrounds |
+| Mist | `#eaf6fd` | Light section background |
+| Marigold | `#ffb51f` | The main button on a screen, nothing else |
+| Text | `#36425f` | Body text |
 
-- **Logo:** replace the placeholder `public/favicon.svg` with the real
-  JainAssure mark. Use the same logo as the GBP/LinkedIn/Meta profile image.
-- **Typography:** system sans (clean, fast). Keep headings bold, body readable.
+- **Logo:** `public/images/logo.png` (light backgrounds) and `logo-white.png`
+  (dark), taken from the previous site. Use the same logo as the
+  GBP/LinkedIn/Meta profile image.
+- **Shape:** the logo's shield is the site's one recurring shape. It holds the
+  cover finder and crops page photos (`src/components/Shield.jsx`).
+- **Typography:** Anek Latin. Headings bold and slightly wide, body at normal width.
 - **Photography:** real office/team/founder photos > stock. Reuse the same set
   across GBP and social for a consistent look.
 
